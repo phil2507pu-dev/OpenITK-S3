@@ -87,14 +87,26 @@ A custom-fitted enclosure designed specifically for the `ES3C28P` board is avail
 
 ### 2. Flash Firmware & Word List to the ESP32-S3
 
-#### Option A: Flash Pre-Built Full Image (No Compiling Required)
-A ready-to-flash **`OpenITK-S3-full-flash.bin`** image is available under **[GitHub Releases](../../releases)**. It already includes the bootloader, partition table, firmware, and default word list (`LittleFS`).
-1. Connect your ESP32-S3 board to your computer via USB-C.
-2. Open a browser-based flasher (such as [ESP Web Flasher](https://esp.huhn.me/) in Chrome or Edge) or use `esptool`:
-   ```bash
-   esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
-   ```
-3. Set the flash offset to **`0x0`** and start flashing.
+#### Option A: Flash Pre-Built Binaries (No Compiling Required)
+Under **[GitHub Releases](../../releases)**, you will find both the all-in-one full-flash image (**`OpenITK-S3-full-flash.bin`**) and individual binary files for targeted updates. Flash them via a browser-based tool (such as [ESP Web Flasher](https://esp.huhn.me/) in Chrome/Edge) or using `esptool`:
+
+| File | Flash Address (Offset) | Purpose |
+| :--- | :--- | :--- |
+| **`OpenITK-S3-full-flash.bin`** | `0x0` | **Full Image (Initial Setup):** Includes bootloader, partition table, firmware, and default word list (`LittleFS`). |
+| **`firmware.bin`** | `0x10000` | **Firmware Update:** Updates the application only — preserves your custom word list and saved `SENS`/`VOL` settings. |
+| **`littlefs.bin`** | `0xc90000` | **Word List:** Updates only the LittleFS filesystem partition (`/words.txt`). |
+| **`bootloader.bin`** | `0x0` | Bootloader (only needed when flashing individual partitions manually). |
+| **`partitions.bin`** | `0x8000` | Partition table (`default_16MB.csv`, only needed for manual individual flashing). |
+
+**Example for initial full installation via CLI (`esptool`):**
+```bash
+esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
+```
+
+**Example for a firmware-only update without losing settings or custom words:**
+```bash
+esptool.py --chip esp32s3 --baud 460800 write_flash 0x10000 firmware.bin
+```
 
 #### Option B: Build from Source with VS Code & PlatformIO
 1. Open the project folder in **VS Code** with the **PlatformIO** extension installed.

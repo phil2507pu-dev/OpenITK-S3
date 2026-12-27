@@ -87,14 +87,26 @@ Ein passendes, exakt auf das `ES3C28P`-Board zugeschnittenes Gehäuse findest du
 
 ### 2. Firmware & Wortliste auf den ESP32-S3 flashen
 
-#### Option A: Fertiges Komplett-Image flashen (ohne Kompilieren)
-Unter den **[GitHub Releases](../../releases)** steht die fertige Datei **`OpenITK-S3-full-flash.bin`** bereit. Sie enthält bereits Bootloader, Partitionstabelle, Firmware und die Standard-Wortliste (`LittleFS`).
-1. Verbinde das ESP32-S3-Board per USB-C mit dem Computer.
-2. Öffne einen Web-Flasher (z. B. [ESP Web Flasher](https://esp.huhn.me/) in Chrome oder Edge) oder nutze `esptool`:
-   ```bash
-   esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
-   ```
-3. Wähle als Flash-Adresse **`0x0`** und starte den Flash-Vorgang.
+#### Option A: Fertige Binärdateien flashen (ohne Kompilieren)
+Unter den **[GitHub Releases](../../releases)** stehen sowohl das Komplett-Image (**`OpenITK-S3-full-flash.bin`**) als auch die einzelnen Binärdateien für gezielte Updates bereit. Du kannst sie bequem im Browser (z. B. über den [ESP Web Flasher](https://esp.huhn.me/) in Chrome/Edge) oder per `esptool` flashen:
+
+| Datei | Flash-Adresse (Offset) | Verwendungszweck |
+| :--- | :--- | :--- |
+| **`OpenITK-S3-full-flash.bin`** | `0x0` | **Komplett-Image (Erstinstallation):** Enthält Bootloader, Partitionen, Firmware und Standard-Wortliste (`LittleFS`). |
+| **`firmware.bin`** | `0x10000` | **Firmware-Update:** Aktualisiert nur das Programm – deine eigene Wortliste und gespeicherten `SENS`/`VOL`-Einstellungen bleiben erhalten. |
+| **`littlefs.bin`** | `0xc90000` | **Wortliste:** Aktualisiert ausschließlich den LittleFS-Speicher (`/words.txt`). |
+| **`bootloader.bin`** | `0x0` | Bootloader (nur bei manueller Einzelflash-Installation nötig). |
+| **`partitions.bin`** | `0x8000` | Partitionstabelle (`default_16MB.csv`, nur bei Einzelflash nötig). |
+
+**Beispiel für Erstinstallation per Kommandozeile (`esptool`):**
+```bash
+esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
+```
+
+**Beispiel für reines Firmware-Update ohne Datenverlust:**
+```bash
+esptool.py --chip esp32s3 --baud 460800 write_flash 0x10000 firmware.bin
+```
 
 #### Option B: Selbst kompilieren mit VS Code & PlatformIO
 1. Öffne das Projekt in **VS Code** mit der **PlatformIO**-Erweiterung.
