@@ -10,7 +10,7 @@
 - **Touch-UI (320×240 Querformat):**
   - Statuszeile mit farbiger Batterie-Füllstandsanzeige.
   - Live-Audio-Wellenform (inklusive Grundrauschen im Ruhezustand).
-  - Wort-Historie der letzten 3 ausgelösten Begriffe.
+  - Wort-Historie der letzten 3 ausgelösten Begriffe (Antippen des Hauptworts wiederholt die Sprachausgabe).
   - Touch-Buttons für Sensor-Empfindlichkeit (`SENS -/+`) und Lautstärke (`VOL -/+`).
 - **Dauerhafte Einstellungen:** Speicherung von Sensitivität und Lautstärke im NVS-Flash (`Preferences`).
 - **Deep Sleep:** 1,5 Sekunden langes Gedrückthalten der oberen Statuszeile versetzt das Gerät in den Tiefschlaf; ein Antippen des Displays weckt es wieder auf.
@@ -35,7 +35,7 @@
 Ein passendes, exakt auf das `ES3C28P`-Board zugeschnittenes Gehäuse findest du auf MakerWorld:
 * **[ES3C28P Development Board Case (MakerWorld)](https://makerworld.com/de/models/2970212-es3c28p-development-board-case#profileId-3330872)**
 
-*(Hinweis: Je nach Größe des verwendeten 3000-mAh-Akkus und der Platzierung des GY-61-Sensors empfiehlt sich gegebenenfalls ein kleiner Ausschnitt oder eine doppelseitige Klebebefestigung im Inneren der Rückschale.)*
+*(Hinweis: Je nach Größe des verwendeten 3000-mAh-Akkus und der Platzierung des GY-61-Sensors empfiehlt sich gegebenenfalls eine doppelseitige Klebebefestigung im Inneren der Rückschale.)*
 
 ---
 
@@ -70,28 +70,39 @@ Ein passendes, exakt auf das `ES3C28P`-Board zugeschnittenes Gehäuse findest du
 
 ## Installation & Einrichtung
 
-### 1. Audiodateien generieren
-1. Stelle sicher, dass **Python 3** installiert ist. Passe bei Bedarf zunächst die Wortliste in `data/words.txt` an (ein Wort pro Zeile, UTF-8).
-2. Erstelle im Projektverzeichnis eine virtuelle Python-Umgebung (`venv`) und installiere `edge-tts` *(verhindert Konflikte unter aktuellen Linux-/macOS-Systemen)*:
+### 1. Audiodateien für die MicroSD-Karte generieren
+1. Erstelle eine virtuelle Python-Umgebung und installiere `edge-tts`:
    ```bash
    python3 -m venv .venv
-   source .venv/bin/activate      # Unter Windows: .venv\Scripts\activate
+   source .venv/bin/activate   # Unter Windows: .venv\Scripts\activate
    pip install edge-tts
    ```
-3. Starte anschließend das Generator-Skript:
+2. Passe bei Bedarf die Wortliste in `data/words.txt` an (ein Wort pro Zeile, UTF-8).
+3. Starte das Generator-Skript:
    ```bash
    cd scripts
    python generate_audio.py
    ```
 4. Kopiere den erzeugten Ordner `sd_card/audio` in das Hauptverzeichnis deiner FAT32-formatierten MicroSD-Karte (`E:\audio\...`).
 
-### 2. Firmware & Wortliste flashen
+### 2. Firmware & Wortliste auf den ESP32-S3 flashen
+
+#### Option A: Fertiges Komplett-Image flashen (ohne Kompilieren)
+Unter den **[GitHub Releases](../../releases)** steht die fertige Datei **`OpenITK-S3-full-flash.bin`** bereit. Sie enthält bereits Bootloader, Partitionstabelle, Firmware und die Standard-Wortliste (`LittleFS`).
+1. Verbinde das ESP32-S3-Board per USB-C mit dem Computer.
+2. Öffne einen Web-Flasher (z. B. [ESP Web Flasher](https://esp.huhn.me/) in Chrome oder Edge) oder nutze `esptool`:
+   ```bash
+   esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
+   ```
+3. Wähle als Flash-Adresse **`0x0`** und starte den Flash-Vorgang.
+
+#### Option B: Selbst kompilieren mit VS Code & PlatformIO
 1. Öffne das Projekt in **VS Code** mit der **PlatformIO**-Erweiterung.
-2. Verbinde das ESP32-S3 Board per USB-C.
+2. Verbinde das ESP32-S3-Board per USB-C.
 3. Lade zuerst die Wortliste in den LittleFS-Speicher hoch:
-   - *PlatformIO Sidebar -> Project Tasks -> Platform -> **Upload Filesystem Image***
+   - *PlatformIO Sidebar -> Project Tasks -> es3c28p -> Platform -> **Upload Filesystem Image***
 4. Kompiliere und flashe anschließend die Firmware:
-   - *PlatformIO Sidebar -> Project Tasks -> General -> **Upload***
+   - *PlatformIO Sidebar -> Project Tasks -> es3c28p -> General -> **Upload***
 
 ## Lizenz
 Dieses Projekt steht unter der **MIT-Lizenz** – siehe [LICENSE](LICENSE) für Details.

@@ -10,7 +10,7 @@
 - **Touch UI (320×240 Landscape):**
   - Top status bar with color-coded battery level indicator.
   - Real-time audio waveform visualization (including simulated background noise floor when idle).
-  - Word history displaying the last 3 triggered words.
+  - Word history displaying the last 3 triggered words (tapping the main word replays its voice file).
   - Touch controls for sensor sensitivity (`SENS -/+`) and speaker volume (`VOL -/+`).
 - **Persistent Settings:** Automatically saves sensitivity and volume preferences in NVS flash (`Preferences`).
 - **Deep Sleep:** Holding the top status bar for 1.5 seconds puts the device into deep sleep; tapping the screen wakes it up again.
@@ -70,14 +70,14 @@ A custom-fitted enclosure designed specifically for the `ES3C28P` board is avail
 
 ## Setup & Installation
 
-### 1. Generate Audio Files
-1. Make sure **Python 3** is installed. Customize the word list in `data/words.txt` if desired (one word per line, UTF-8 encoded).
-2. Create a Python virtual environment (`venv`) in the project root and install `edge-tts` *(avoids externally-managed-environment issues on modern Linux/macOS systems)*:
+### 1. Generate Audio Files for the MicroSD Card
+1. Create a Python virtual environment and install `edge-tts`:
    ```bash
    python3 -m venv .venv
-   source .venv/bin/activate      # On Windows: .venv\Scripts\activate
+   source .venv/bin/activate   # On Windows: .venv\Scripts\activate
    pip install edge-tts
    ```
+2. Customize the word list in `data/words.txt` if desired (one word per line, UTF-8 encoded).
 3. Run the generator script *(note: change the voice IDs in `scripts/generate_audio.py` to e.g. `en-US-GuyNeural` and `en-US-JennyNeural` if you use an English word list)*:
    ```bash
    cd scripts
@@ -85,13 +85,24 @@ A custom-fitted enclosure designed specifically for the `ES3C28P` board is avail
    ```
 4. Copy the generated `sd_card/audio` folder to the root directory of your FAT32-formatted MicroSD card (`E:\audio\...`).
 
-### 2. Flash Firmware & Word List
+### 2. Flash Firmware & Word List to the ESP32-S3
+
+#### Option A: Flash Pre-Built Full Image (No Compiling Required)
+A ready-to-flash **`OpenITK-S3-full-flash.bin`** image is available under **[GitHub Releases](../../releases)**. It already includes the bootloader, partition table, firmware, and default word list (`LittleFS`).
+1. Connect your ESP32-S3 board to your computer via USB-C.
+2. Open a browser-based flasher (such as [ESP Web Flasher](https://esp.huhn.me/) in Chrome or Edge) or use `esptool`:
+   ```bash
+   esptool.py --chip esp32s3 --baud 460800 write_flash 0x0 OpenITK-S3-full-flash.bin
+   ```
+3. Set the flash offset to **`0x0`** and start flashing.
+
+#### Option B: Build from Source with VS Code & PlatformIO
 1. Open the project folder in **VS Code** with the **PlatformIO** extension installed.
 2. Connect your ESP32-S3 board via USB-C.
 3. First, upload the word list to LittleFS flash memory:
-   - *PlatformIO Sidebar -> Project Tasks -> Platform -> **Upload Filesystem Image***
+   - *PlatformIO Sidebar -> Project Tasks -> es3c28p -> Platform -> **Upload Filesystem Image***
 4. Next, build and flash the firmware:
-   - *PlatformIO Sidebar -> Project Tasks -> General -> **Upload***
+   - *PlatformIO Sidebar -> Project Tasks -> es3c28p -> General -> **Upload***
 
 ## License
 This project is licensed under the **MIT License** – see [LICENSE](LICENSE) for details.
