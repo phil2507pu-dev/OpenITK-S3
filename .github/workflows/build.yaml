@@ -1,0 +1,59 @@
+name: Build Firmware & Full-Flash Image
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build Firmware & LittleFS Image
+        run: |
+          pio run -e es3c28p
+          pio run -e es3c28p --target buildfs
+
+      - name: Merge Binaries into Single Full-Flash Image (0x0)
+        run: |
+          ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/esptool.py \
+            --chip esp32s3 merge_bin \
+            -o OpenITK-S3-full-flash.bin \
+            --flash_mode qio \
+            --flash_freq 80m \
+            --flash_size 16MB \
+            0x0 .pio/build/es3c28p/bootloader.bin \
+            0x8000 .pio/build/es3c28p/partitions.bin \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 .pio/build/es3c28p/firmware.bin \
+            0xc90000 .pio/build/es3c28p/littlefs.bin
+
+      - name: Upload Full-Flash Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenITK-S3-full-flash
+          path: OpenITK-S3-full-flash.bin
+
+      - name: Attach Full-Flash Binary to GitHub Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: OpenITK-S3-full-flash.bin
