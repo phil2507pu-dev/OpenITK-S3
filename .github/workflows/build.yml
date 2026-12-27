@@ -1,4 +1,4 @@
-name: Build Firmware & Full-Flash Image
+name: Build Firmware & Release Binaries
 
 on:
   push:
@@ -32,27 +32,33 @@ jobs:
           pio run -e es3c28p
           pio run -e es3c28p --target buildfs
 
-      - name: Merge Binaries into Single Full-Flash Image (0x0)
+      - name: Prepare Release Binaries & Merge Full-Flash Image (0x0)
         run: |
+          mkdir -p release_bins
+          cp .pio/build/es3c28p/bootloader.bin release_bins/bootloader.bin
+          cp .pio/build/es3c28p/partitions.bin release_bins/partitions.bin
+          cp .pio/build/es3c28p/firmware.bin release_bins/firmware.bin
+          cp .pio/build/es3c28p/littlefs.bin release_bins/littlefs.bin
+
           esptool.py --chip esp32s3 merge_bin \
-            -o OpenITK-S3-full-flash.bin \
+            -o release_bins/OpenITK-S3-full-flash.bin \
             --flash_mode qio \
             --flash_freq 80m \
             --flash_size 16MB \
-            0x0 .pio/build/es3c28p/bootloader.bin \
-            0x8000 .pio/build/es3c28p/partitions.bin \
+            0x0 release_bins/bootloader.bin \
+            0x8000 release_bins/partitions.bin \
             0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
-            0x10000 .pio/build/es3c28p/firmware.bin \
-            0xc90000 .pio/build/es3c28p/littlefs.bin
+            0x10000 release_bins/firmware.bin \
+            0xc90000 release_bins/littlefs.bin
 
-      - name: Upload Full-Flash Artifact
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OpenITK-S3-full-flash
-          path: OpenITK-S3-full-flash.bin
+          name: OpenITK-S3-binaries
+          path: release_bins/*.bin
 
-      - name: Attach Full-Flash Binary to GitHub Release
+      - name: Attach All Binaries to GitHub Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: OpenITK-S3-full-flash.bin
+          files: release_bins/*.bin
